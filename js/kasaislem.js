@@ -98,6 +98,7 @@ window.kiListeIslem=function(tur,islem){
   }
   if(islem==='goruntule')kiDuzenleAc(tur,id,true);
   else if(islem==='duzenle')kiDuzenleAc(tur,id,false);
+  else if(islem==='kopyala')kiKopyala(tur,id);
   else if(islem==='sil')kiSil(tur,id);
   else if(islem==='log')belgeLogGoster('kasa',id,`${KI_TURLER[tur].ad} Fişi Logu`);
 };
@@ -220,6 +221,21 @@ window.kiDuzenleAc=async function(tur,id,salt){
     snapshot:kasaSnapshotKur({tarih:r.tarih,kasaId:r.kasa_id,tip,cariId:r.cari_id,belgeNo:r.belge_no,aciklama:r.aciklama,tutar:Math.abs(parseFloat(r.kasa_etkisi)||0)})};
   _kiBaslikYaz(tur,true,!!salt);
   if(salt){_kiGor[tur]=true;_kiSaltOkunur(tur,true);}
+};
+// Seçili fişin bilgileriyle YENİ bir fiş formu açar (kaydedilmez; tarih/tutar vb. değiştirilip kaydedilir)
+window.kiKopyala=async function(tur,id){
+  const r=_kiListe[tur].find(x=>_kiAnahtar(x)===id);
+  if(!r){bil('Fiş bulunamadı','err');return;}
+  await kiYeniBaslat(tur);
+  const v=(k,val)=>{const el=document.getElementById(`ki-${tur}-${k}`);if(el)el.value=val;};
+  const tip=r.alt_tur||(r.cari_id?KI_TURLER[tur].secenekler[0][0]:KI_TURLER[tur].secenekler[1][0]);
+  v('tip',tip);kiTipDegis(tur);
+  v('tarih',r.tarih);v('kasa',r.kasa_id||'');v('cari',r.cari_id||'');
+  v('tutar',Math.abs(parseFloat(r.kasa_etkisi)||parseFloat(r.tutar)||0));v('belgeno','');v('aciklama',r.aciklama||'');
+  kiKasaBilgi(tur);
+  _kiDuz[tur]=null;_kiEski[tur]=null;
+  const el=document.querySelector(`#tp-ki-${tur}-form .card-title`);
+  if(el&&el.firstChild)el.firstChild.textContent=`${KI_TURLER[tur].ad} Fişi — Kopya (henüz kaydedilmedi)`;
 };
 window.kiSil=async function(tur,id){
   const r=_kiListe[tur].find(x=>_kiAnahtar(x)===id);if(!r)return;
