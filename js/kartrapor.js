@@ -95,7 +95,7 @@
       if(bas&&r.tarih<bas){devirM+=m;devirT+=(parseFloat(r.tutar)||0)*(r.isaret||0);}else donem.push(r);
     });
     // belge / cari bilgisi
-    const ek={};(await chunkIn('islemler','id,cari_id,aciklama,fatura_id,irsaliye_id',donem.map(r=>r.id))).forEach(x=>ek[x.id]=x);
+    const ek={};(await chunkIn('islemler','id,cari_id,aciklama,aciklama_not,fatura_id,irsaliye_id',donem.map(r=>r.id))).forEach(x=>ek[x.id]=x);
     const tb=birimler.find(b=>b.id===stok.birim_id);const bk=tb?.kisaltma||'';
     let bak=devirM;let tG=0,tC=0,tGt=0,tCt=0;
     const satirlar=donem.map(r=>{
@@ -106,7 +106,7 @@
       if(r.tur==='giris'&&e.fatura_id)tur='Alış Faturası';else if(r.tur==='giris'&&e.irsaliye_id)tur='Alış İrsaliyesi';
       const urun=r.urun_id&&typeof urunler!=='undefined'?urunler.find(u=>u.id===r.urun_id)?.ad:'';
       return {Tarih:r.tarih,Hareket:tur,Depo:(typeof depolar!=='undefined'?depolar.find(d=>d.id===r.depo_id)?.ad:'')||'',BelgeNo:r.belge_no||'',
-        Cari:cariAd(e.cari_id),Aciklama:[urun?'Ürün: '+urun:'',r.satir_not||e.aciklama||''].filter(Boolean).join(' · '),Giris:gir,Cikis:cik,Bakiye:bak,Tutar:tut,Isaret:r.isaret};
+        Cari:cariAd(e.cari_id),Aciklama:[urun?'Ürün: '+urun:'',r.satir_not||e.aciklama_not||''].filter(Boolean).join(' · '),Giris:gir,Cikis:cik,Bakiye:bak,Tutar:tut,Isaret:r.isaret};
     });
     S.satirlar=satirlar;S.excel=()=>[{Tarih:bas,Hareket:'DEVİR',Giriş:'',Çıkış:'',Bakiye:+devirM.toFixed(3),Tutar:+devirT.toFixed(2)}].concat(satirlar.map(r=>({Tarih:r.Tarih,Hareket:r.Hareket,Depo:r.Depo,'Belge No':r.BelgeNo,Cari:r.Cari,Açıklama:r.Aciklama,Giriş:+r.Giris.toFixed(3),Çıkış:+r.Cikis.toFixed(3),Bakiye:+r.Bakiye.toFixed(3),Tutar:+r.Tutar.toFixed(2)})))
       .concat([{Hareket:'TOPLAM',Giriş:+tG.toFixed(3),Çıkış:+tC.toFixed(3),Bakiye:+bak.toFixed(3)}]);
@@ -132,7 +132,7 @@
       sbSayfali(()=>sb.from('isci_belge_satirlari').select('*').eq('isyeri_id',iy).in('gider_kalem_id',liste).lte('tarih',bit).order('tarih').order('sira')).catch(()=>[])
     ]);
     const hepsi=[];
-    islem.filter(i=>['gider','giris'].includes(i.tur)).forEach(i=>hepsi.push({Tarih:i.tarih,Tur:i.fatura_id?'Alış Faturası':'Gider',Kalem:adi(i.gider_kalem_id),BelgeNo:i.belge_no||'',Cari:cariAd(i.cari_id),Aciklama:i.satir_not||i.aciklama||'',Tutar:parseFloat(i.tutar)||0,Kdv:parseFloat(i.kdv_tutar)||0}));
+    islem.filter(i=>['gider','giris'].includes(i.tur)).forEach(i=>hepsi.push({Tarih:i.tarih,Tur:i.fatura_id?'Alış Faturası':'Gider',Kalem:adi(i.gider_kalem_id),BelgeNo:i.belge_no||'',Cari:cariAd(i.cari_id),Aciklama:i.aciklama_not||i.satir_not||'',Tutar:parseFloat(i.tutar)||0,Kdv:parseFloat(i.kdv_tutar)||0}));
     isci.forEach(i=>hepsi.push({Tarih:i.tarih,Tur:'İşçilik',Kalem:i.kalem_ad||adi(i.gider_kalem_id),BelgeNo:'',Cari:i.kisi_ad||'',Aciklama:i.aciklama||'',Tutar:parseFloat(i.tutar)||0,Kdv:0}));
     hepsi.sort((a,b)=>a.Tarih<b.Tarih?-1:a.Tarih>b.Tarih?1:0);
     let devir=0;const donem=[];
