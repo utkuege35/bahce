@@ -531,7 +531,8 @@ window.fatListeIslem=function(tur,islem){
   else if(islem==='duzenle'){
     if(x&&x.muhasebe_durumu!=='bekliyor'){bil('Muhasebeleşmiş fatura düzenlenemez','err');return;}
     fatDuzenleAc(tur,id);
-  }else if(islem==='sil')fatSil(tur,id);
+  }else if(islem==='kopyala')fatDuzenleAc(tur,id,false,true);
+  else if(islem==='sil')fatSil(tur,id);
   else if(islem==='log')belgeLogGoster('fatura',id,'Fatura Logu');
 };
 // Faturayı siler (yumuşak silme) ve bağlı irsaliyeleri tekrar "açık" duruma döndürür.
@@ -570,28 +571,29 @@ window.fatSil=async function(tur,id){
 // Muhasebeleşmemiş bir faturayı, KAYDEDİLDİĞİ HALİYLE (çıkış depoları dahil) düzenlemek üzere forma yükler.
 // Bağlı Ana Depo Çıkış fişi varsa izin vermez; çıkış fişi silinince çıkış depoları kalemlerden geri gelir.
 window.fatGoruntule=function(tur,id){return fatDuzenleAc(tur,id,true);};
-window.fatDuzenleAc=async function(tur,id,salt){
+window.fatDuzenleAc=async function(tur,id,salt,kopya){
   // Bağlı Ana Depo Çıkış fişi varsa düzenleme engellenir; önce çıkış fişi silinmeli. (Görüntülemede engel yok)
-  if(!salt&&(await bagliCikisFisleri('fatura_id',id)).length>0){
+  if(!salt&&!kopya&&(await bagliCikisFisleri('fatura_id',id)).length>0){
     bil('Bu faturaya bağlı Ana Depo Çıkış fişi var. Düzenlemek için önce Stok İşlemleri → Transfer ekranından çıkış fişini silin.','err');return;
   }
   const {data:fat}=await sb.from('faturalar').select('*').eq('id',id).single();
   if(!fat){bil('Kayıt bulunamadı','err');return;}
-  if(!salt&&fat.muhasebe_durumu!=='bekliyor'){bil('Muhasebeleşmiş fatura düzenlenemez','err');return;}
+  if(!salt&&!kopya&&fat.muhasebe_durumu!=='bekliyor'){bil('Muhasebeleşmiş fatura düzenlenemez','err');return;}
   const {data:kl}=await sb.from('fatura_kalemleri').select('*').eq('fatura_id',id).order('sira');
   const {data:bagli}=await sb.from('irsaliyeler').select('id').eq('fatura_id',id);
   await fatYeniBaslat(tur);
-  _fatDuzenlenenId[tur]=salt?null:id;
-  _fatBaslikYaz(tur,true,!!salt);
-  _fatIrsaliyeIds[tur]=(bagli||[]).map(x=>x.id);
+  _fatDuzenlenenId[tur]=(salt||kopya)?null:id;
+  _fatBaslikYaz(tur,!kopya,!!salt);
+  if(kopya){const el=document.querySelector('#tp-fat-'+tur+'-form .card-title');if(el&&el.firstChild)el.firstChild.textContent=FAT_FORM_BASLIK[tur]+' — Kopya (henüz kaydedilmedi)';}
+  _fatIrsaliyeIds[tur]=kopya?[]:(bagli||[]).map(x=>x.id);
   const set=(k,v)=>{const el=document.getElementById('fat-'+tur+'-'+k);if(el)el.value=v;};
-  set('tarih',fat.tarih||'');set('no',fat.fatura_no||'');set('cari',fat.cari_id||'');set('not',fat.aciklama||'');
+  set('tarih',fat.tarih||'');set('no',kopya?'':(fat.fatura_no||''));set('cari',fat.cari_id||'');set('not',fat.aciklama||'');
   set('odeme',fat.odeme_tipi||'pesin');fatOdemeDegis(tur);
   if(typeof kasaSelectDoldur==='function')await kasaSelectDoldur('fat-'+tur+'-kasa',true);
   if(fat.kasa_id)set('kasa',fat.kasa_id);
   const cikislar=(kl||[]).map(k=>k.cikis_depo_id||'');
   fatSatirListesi[tur]=(kl||[]).map((k,n)=>_fatKalemdenSatir(k,cikislar[n]));
-  if(!salt)_fatEskiSnapshot[tur]=belgeSnapshotKur({tarih:fat.tarih,no:fat.fatura_no,cariId:fat.cari_id,not:fat.aciklama,odeme:fat.odeme_tipi,kasaId:fat.kasa_id},fatSatirListesi[tur]);
+  if(!salt&&!kopya)_fatEskiSnapshot[tur]=belgeSnapshotKur({tarih:fat.tarih,no:fat.fatura_no,cariId:fat.cari_id,not:fat.aciklama,odeme:fat.odeme_tipi,kasaId:fat.kasa_id},fatSatirListesi[tur]);
   const farkli=[...new Set(cikislar.filter(Boolean))];
   const ustEl=document.getElementById('fat-alis-cikis');
   if(tur==='alis'&&ustEl&&farkli.length===1&&cikislar.every(Boolean))ustEl.value=farkli[0];
