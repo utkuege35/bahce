@@ -28,6 +28,8 @@ document.addEventListener('DOMContentLoaded',function(){
 window.modalAc=function(id){
   const el=document.getElementById(id);
   if(!el)return;
+  // Önceki açılışta "Görüntüle" modunda kaldıysa (alanlar kilitli, Kaydet gizli) yeni açılışta düzenleme moduna döndür
+  if(el.querySelector('.modal-mod-chip')&&typeof modalMod==='function')modalMod(id,'duzenle');
   el.classList.add('open');
   document.body.style.overflow='hidden';
 };
