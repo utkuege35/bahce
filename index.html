@@ -118,6 +118,18 @@ body.dark .nav-ara{background:#131e2c}
 #rapor .card{border-radius:14px}
 #kasa-kartlar>div{border-radius:14px!important}
 </style>
+<style id="nav-genis-css">
+/* Sol menü: daha geniş ve daha büyük yazı */
+.nav{width:250px}
+.page,.uyari-bant{margin-left:250px}
+.nav>button,.nav>.nav-grup>.nav-grup-baslik{font-size:calc(15.5px*var(--yazi-olcek,1))!important}
+.nav .nav-grup-icerik .nav-grup-baslik{font-size:calc(14.5px*var(--yazi-olcek,1))!important}
+.nav .nav-grup-icerik button:not(.nav-grup-baslik){font-size:calc(14px*var(--yazi-olcek,1))!important}
+.nav-ara input{font-size:calc(13.5px*var(--yazi-olcek,1))!important}
+.nav-daralt{display:block;width:100%;margin-top:.45rem;padding:.4rem .6rem!important;border:1px dashed var(--border)!important;border-radius:8px!important;background:transparent!important;color:var(--yazi2)!important;font-size:12.5px!important;font-weight:500!important;cursor:pointer;text-align:center!important;border-left:1px dashed var(--border)!important}
+.nav-daralt:hover{background:var(--yesil-cok-ac)!important;color:var(--yesil)!important}
+@media(max-width:768px){.nav{width:260px;left:-280px}.page,.uyari-bant{margin-left:0}}
+</style>
 </head>
 <body>
 <div id="giris-wrap">
@@ -197,7 +209,7 @@ body.dark .nav-ara{background:#131e2c}
   <div class="nav-ara"><div class="nav-ara-kutu">
     <input type="text" id="nav-ara" placeholder="Menüde ara…" autocomplete="off" oninput="navAra()" onkeydown="navAraTus(event)">
     <button type="button" class="nav-ara-temizle" id="nav-ara-temizle" onclick="navAraTemizle()" title="Temizle">✕</button>
-  </div></div>
+  </div><button type="button" class="nav-daralt" onclick="navTumunuDaralt()" title="Tüm menü gruplarını kapat, aramayı temizle">⇧ Menüyü daralt</button></div>
   <div id="nav-ara-sonuc"></div>
   <button class="active" onclick="gp('panel')">Panel</button>
     <div class="nav-grup">
@@ -2923,6 +2935,12 @@ body.dark .nav-ara{background:#131e2c}
       x.onclick=()=>{navAraTemizle();s.b.click();};
       sn.appendChild(x);
     });
+  };
+  window.navTumunuDaralt=function(){
+    const i=document.getElementById('nav-ara');if(i&&i.value){i.value='';navAra();}
+    document.querySelectorAll('#ana-nav .nav-grup-icerik.acik').forEach(e=>e.classList.remove('acik'));
+    document.querySelectorAll('#ana-nav .nav-grup-baslik.acik').forEach(e=>e.classList.remove('acik'));
+    const n=document.getElementById('ana-nav');if(n)n.scrollTop=0;
   };
   window.navAraTemizle=function(){const i=document.getElementById('nav-ara');i.value='';navAra();};
   window.navAraTus=function(e){
